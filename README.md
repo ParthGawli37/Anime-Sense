@@ -2,7 +2,7 @@
 
 > **Privacy-first local anime recommendation browser extension that learns your taste from your interactions.**
 
-**Version:** `1.0.3`  
+**Version:** `1.0.4`  
 **Architecture:** Google Chrome Extensions Manifest V3 (Vanilla JavaScript ES Modules)  
 **Supported Browsers:** Opera, Google Chrome, Brave, Microsoft Edge, and all Chromium-based browsers  
 
@@ -10,12 +10,12 @@
 
 ## 1. What is AnimeSense?
 
-**AnimeSense** is a lightweight, offline-first personal anime recommendation and discovery extension for Opera and Chromium browsers. 
+**AnimeSense** is a lightweight, local-first personal anime recommendation and discovery extension for Opera and Chromium browsers. 
 
 Most modern recommendation algorithms on streaming and social platforms trap users in generic popularity loops, require external cloud accounts, and collect personal viewing history. AnimeSense takes a fundamentally different approach:
 
-- **100% Client-Side & Offline-First:** Runs entirely inside your browser using `chrome.storage.local`.
-- **Zero Cloud / Zero Tracking:** No user accounts, no API keys, no analytics trackers, and zero outbound network calls.
+- **Local-First:** Your taste profile, library and recommendations are worked out and kept in your browser with `chrome.storage.local`.
+- **No Accounts / No Tracking:** No user accounts, no API keys and no analytics trackers. The one thing sent out is the text you type in an anime search, with any filters you chose, which goes to AniList to find more titles (see [Privacy](#8-privacy--local-storage-architecture)).
 - **Interactive Multi-Dimensional Learning:** Learns your unique taste across 16 canonical genres, 61 narrative themes, and story traits based on how you rate, complete, search, and skip anime.
 - **Maximal Marginal Relevance (MMR):** Mathematical diversity re-ranking ($\lambda = 0.75$) prevents monotonous genre clustering.
 - **Persistent Snapshot Feeds:** Home recommendations stay stable until you explicitly choose to refresh.
@@ -45,10 +45,18 @@ Most modern recommendation algorithms on streaming and social platforms trap use
 - **5-Face Emoji Ratings:** Rating scale (`😞 1/5`, `😕 2/5`, `😐 3/5`, `🙂 4/5`, `🤩 5/5`) that updates taste weights without rearranging the active feed.
 
 ### 🔍 Catalog-Decoupled Search & Multi-Season Progress
-- **104+ Verified Bundled Catalog:** Comprehensive local anime dataset with episode counts, global scores, genres, and rich story metadata.
+- **Online Search with AniList:** Searches the bundled catalog and [AniList](https://anilist.co) together. Without internet, it searches the bundled catalog and the results still appear.
+- **Type Filter:** TV, Movie, OVA, ONA and Special.
+- **More Info Links:** Opens a title's AniList or MyAnimeList page in a new tab.
+- **104-Title Bundled Catalog:** Local anime dataset with episode counts, global scores, genres, and rich story metadata.
 - **Decoupled Search:** Search full catalog regardless of whether an anime is already in your Completed Library.
 - **16-Genre Filter Bar:** Interactive multi-genre pill selection with OR discovery semantics and clear filters.
 - **Multi-Season Lifecycle Tracking:** Expandable accordion displaying individual season titles, episode counts, release statuses (`🔵 Completed`, `🟢 Ongoing`, `🟡 Upcoming`), and season-specific watch actions (`[ ✓ Complete ]`, `[ ✓ Caught Up ]`, `[ ＋ Plan ]`).
+
+### 🔖 Bookmarks & Update Notifications
+- **Bookmarks:** Save any title from Search or My Anime. Bookmarking does not change your taste profile.
+- **Watch Status:** Set Watching, Completed, Planned, Caught Up, Dropped or On Hold for each title.
+- **Update Notifications (off by default):** Turn them on in Settings and for each bookmark. See [Current Limitations](#9-current-limitations) for what they can detect today.
 
 ### 📊 Taste Profile Dashboard & Settings
 - **2x2 Metric Cards:** Live summary of Profile Confidence, Total Completed, Total Interactions, and Average Rating.
@@ -158,8 +166,8 @@ This project is a ready-to-run Manifest V3 browser extension with no build tools
    - Click `[ ⏭️ Skip ]` to dismiss a title for this session without disliking its genres.
    - Click `[ ✓ Complete ]` to add the title to your Completed Library.
 4. **Refresh Feed:** Click the `✨ AnimeSense ↻` header title anytime to generate a brand-new recommendation snapshot based on your evolved taste.
-5. **Search & Multi-Season Exploration:** Switch to the **Search** tab to browse the full 104+ catalog, filter by 16 genres, and expand multi-season franchise breakdowns.
-6. **Track Your Library:** Switch to **My Anime** to manage your watch status (`Completed`, `Watching`, `Planned`, `Caught Up`).
+5. **Search & Multi-Season Exploration:** Switch to the **Search** tab to search the 104-title catalog and AniList, filter by type and 16 genres, bookmark titles, and expand multi-season franchise breakdowns.
+6. **Track Your Library:** Switch to **My Anime** to manage your bookmarks and watch status (`Watching`, `Completed`, `Planned`, `Caught Up`).
 7. **Inspect Your Taste:** Switch to **Taste** to view your real-time preference weights and confidence metrics.
 8. **Settings & Recalibration:** Switch to **Settings** to recalibrate onboarding priors, adjust exploration ratios, or backup your data to JSON.
 
@@ -168,7 +176,7 @@ This project is a ready-to-run Manifest V3 browser extension with no build tools
 ## 7. Project Structure
 
 ```text
-animesense-v1.0.3/
+Anime-Sense/
 ├── manifest.json            # Manifest V3 extension configuration
 ├── README.md                # Project documentation
 ├── assets/                  # Extension icons (16px, 48px, 128px)
@@ -191,9 +199,12 @@ animesense-v1.0.3/
 ├── library/                 # Personal library & snapshot management
 │   ├── library-service.js
 │   └── index.js
-├── metadata/                # Offline search & metadata lookup
+├── metadata/                # Search & metadata lookup
 │   ├── provider.interface.js
-│   ├── static-provider.js
+│   ├── provider-manager.js  # Combines the bundled catalog with AniList
+│   ├── static-provider.js   # Bundled catalog
+│   ├── anilist-provider.js  # Online search (AniList)
+│   ├── mal-provider.js      # MyAnimeList through Jikan (not connected yet)
 │   └── index.js
 ├── models/                  # Domain data schemas
 │   ├── anime.js
@@ -211,7 +222,7 @@ animesense-v1.0.3/
 │   ├── popup.js             # Main router & controller
 │   └── views/
 │       ├── home-view.js     # Persistent recommendation snapshot view
-│       ├── my-anime-view.js # Completed library view
+│       ├── my-anime-view.js # Library & bookmarks view
 │       ├── onboarding-view.js # 3-step Taste Setup flow
 │       ├── search-view.js   # Catalog search & multi-season view
 │       ├── settings-view.js # Settings, recalibration & backup view
@@ -243,6 +254,7 @@ animesense-v1.0.3/
 │   └── index.js
 └── utils/                   # Shared utilities
     ├── id-generator.js      # Unique ID generator
+    ├── search-matcher.js    # Title and acronym matching
     ├── vector-math.js       # Vector math & clamping functions
     └── index.js
 ```
@@ -259,35 +271,39 @@ animesense-v1.0.3/
   - `animesense_recommendation_snapshot`: Persistent Home recommendations.
   - `animesense_user_settings`: Onboarding completion, exploration ratios, clipboard format.
   - `animesense_eval_feedback` / `animesense_eval_sessions`: Beta analytics.
-- **Zero Telemetry:** No external network requests, analytics trackers, or remote APIs.
-- **Permissions Requested:** Only `storage` (for local preferences) and `clipboardWrite` (for copying titles).
+  - `animesense_custom_anime_metadata`: Details of titles found through AniList.
+  - `animesense_notification_history`: Update notifications already shown.
+- **What Leaves Your Browser:** When you search for an anime, in the Search tab or in Taste Setup, the text you type and any filters go to AniList (`graphql.anilist.co`). AniList also sees your IP address, as any website does. Your ratings, library and taste profile are not sent.
+- **No Telemetry:** No analytics trackers.
+- **Permissions Requested:** `storage` (your data), `clipboardWrite` (copying titles), `notifications` and `alarms` (update checks every 12 hours).
 
 ---
 
 ## 9. Current Limitations
 
-1. **Static Catalog Scope:** The bundled catalog contains 104 curated anime. It operates entirely offline and does not make live API queries to external databases (such as AniList or MyAnimeList) in this build.
-2. **Fixed Popup Interface:** The extension is designed for standard browser popup dimensions ($400 \times 580$).
-3. **No Direct Video Streaming:** AnimeSense is a recommendation and taste intelligence engine; it does not host or scrape third-party video streams.
+1. **Catalog Scope:** The bundled catalog contains 104 curated anime. Titles found through AniList have less detailed story data, so they are matched to your taste less precisely.
+2. **Update Notifications:** The 12-hour check compares a bookmark with the copy saved in your browser and does not ask AniList for news. A change is noticed only after that title has come up again in an online search. Titles from the bundled catalog never change.
+3. **Fixed Popup Interface:** The extension is designed for standard browser popup dimensions ($400 \times 580$).
+4. **No Direct Video Streaming:** AnimeSense is a recommendation and taste intelligence engine; it does not host or scrape third-party video streams.
 
 ---
 
 ## 10. Development Status & License
 
-- **Development Status:** `Personal Beta / Experimental` (v1.0.3).
+- **Development Status:** `Personal Beta / Experimental` (v1.0.4).
 - **License:** Open for personal development and testing.
 
 # AnimeSense 🎌 — Beta Tester Guide
 
-**Target Version:** `v1.0.3`  
+**Target Version:** `v1.0.4`  
 **Target Environment:** Opera Desktop, Google Chrome, Brave Browser, Microsoft Edge  
-**Build Architecture:** Manifest V3 (Offline-First Local Extension)  
+**Build Architecture:** Manifest V3 (Local-First Extension)  
 
 ---
 
 ## 📌 Introduction for Testers
 
-Thank you for testing **AnimeSense**! AnimeSense is a privacy-focused, client-side anime recommendation extension. It runs $100\%$ locally in your browser with no cloud accounts, no API keys, and zero telemetry.
+Thank you for testing **AnimeSense**! AnimeSense is a privacy-focused, client-side anime recommendation extension. It keeps your data in your browser, with no cloud accounts, no API keys, and no telemetry. Anime searches also go to AniList.
 
 This guide provides structured test scenarios to verify core features, edge cases, and UI interactions.
 
@@ -295,7 +311,7 @@ This guide provides structured test scenarios to verify core features, edge case
 
 ## 🛠️ Step 1: Installation & Setup
 
-1. **Extract Archive:** Unzip `animesense-v1.0.3.zip` to a folder on your computer (e.g. `C:\animesense-v1.0.3`).
+1. **Get the Extension:** On this GitHub page, choose **Code > Download ZIP** and unzip it to a folder on your computer.
 2. **Open Extensions Page:**
    - In **Opera:** Navigate to `opera://extensions`
    - In **Chrome / Brave / Edge:** Navigate to `chrome://extensions`
@@ -366,7 +382,14 @@ This guide provides structured test scenarios to verify core features, edge case
   - Switch to the **Search** tab.
   - Click `Fantasy` — verify catalog filters to fantasy titles.
   - Click `Action` as well — verify OR discovery semantics (shows anime with Fantasy OR Action).
-  - Click `[ Clear Filters ]` — verify full 104-anime catalog is restored.
+  - Click `[ Clear Filters ]` — verify the full catalog is restored.
+- [ ] **Type Filter:**
+  - Click `Movie` — verify only movies appear, then click `All Types`.
+- [ ] **Online Search:**
+  - Search for a title that is not in the bundled catalog — verify AniList results appear.
+  - Turn off your internet and search again — verify bundled titles are still found.
+- [ ] **Bookmark:**
+  - Bookmark a title — verify it appears under **My Anime → Bookmarked**.
 - [ ] **Text Search:**
   - Search by canonical title (`"Attack on Titan"`), English title (`"Jobless Reincarnation"`), Romaji (`"Sousou no Frieren"`), or acronym (`"FMAB"`).
   - Verify matching results appear immediately.
@@ -381,16 +404,16 @@ This guide provides structured test scenarios to verify core features, edge case
 ### Test Scenario 5: My Anime Library Management
 - [ ] **Status Filtering Tabs:**
   - Switch to the **My Anime** tab.
-  - Click through filter tabs: `Completed`, `Watching`, `Planned`, `Caught Up`, `All`.
+  - Click through filter tabs: `All`, `Bookmarked`, `Watching`, `Completed`, `Planned`, `Caught Up`.
   - Verify only anime matching the selected status appear.
 - [ ] **Search & Genre Filter in Library:**
   - Filter by genre or type in search box — verify personal library filters dynamically.
 - [ ] **Rating Editor:**
-  - Click face emojis on a completed card — verify rating updates instantly.
+  - Click face emojis on a card — verify rating updates instantly.
 - [ ] **Safe Removal:**
   - Click `[ ✕ Remove ]` on an item.
   - Confirm the modal popup.
-  - Verify item is removed from completed library and returned to candidate recommendation pool.
+  - Verify item is removed from your collection and returned to candidate recommendation pool.
 
 ---
 
@@ -440,7 +463,7 @@ If you encounter any unexpected behavior, please submit a report with the follow
 Bug Report Format:
 -------------------------------------------------------
 1. Browser & Version: [e.g. Opera 112 / Chrome 127]
-2. Extension Version: v1.0.3
+2. Extension Version: v1.0.4
 3. Step to Reproduce: [e.g. Clicked Skip on Home recommendation #2]
 4. Observed Behavior: [e.g. Recommendation list reloaded full set]
 5. Expected Behavior: [e.g. Only item #2 should be removed, list shrinks to 9]
